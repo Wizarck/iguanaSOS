@@ -1,0 +1,12 @@
+.env
+**/.env
+!.env.example
+*.pyc
+__pycache__/
+*.log
+node_modules/
+**/node_modules/
+e2e/node_modules/
+e2e/shots/
+.DS_Store
+Thumbs.db

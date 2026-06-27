@@ -1,0 +1,87 @@
+# Red de Acopio — Sahana Eden (Logistics) stack.
+# Local: `docker compose up --build` then open http://localhost:8000
+# VPS:   same, fronted by the existing Cloudflare Tunnel (see deploy/DEPLOY.md).
+services:
+  db:
+    image: postgis/postgis:15-3.4
+    environment:
+      POSTGRES_DB: ${EDEN_DB_NAME:-eden}
+      POSTGRES_USER: ${EDEN_DB_USER:-eden}
+      POSTGRES_PASSWORD: ${EDEN_DB_PASSWORD:-eden}
+    volumes:
+      - eden_pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${EDEN_DB_USER:-eden}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  eden:
+    build:
+      context: ./docker
+    environment:
+      EDEN_DB_HOST: db
+      EDEN_DB_PORT: "5432"
+      EDEN_DB_NAME: ${EDEN_DB_NAME:-eden}
+      EDEN_DB_USER: ${EDEN_DB_USER:-eden}
+      EDEN_DB_PASSWORD: ${EDEN_DB_PASSWORD:-eden}
+      EDEN_PUBLIC_URL: ${EDEN_PUBLIC_URL:-http://127.0.0.1:8000}
+      EDEN_SYSTEM_NAME: ${EDEN_SYSTEM_NAME:-Red de Acopio - Maracaibo a Caracas}
+      EDEN_ADMIN_EMAIL: ${EDEN_ADMIN_EMAIL:-admin@acopio.local}
+      EDEN_ADMIN_PASSWORD: ${EDEN_ADMIN_PASSWORD:-ChangeMe123!}
+      WEB2PY_ADMIN_PASSWORD: ${WEB2PY_ADMIN_PASSWORD:-ChangeMe123!}
+      # Telegram broadcast for "Novedades" (publicar). No-op unless both are set in
+      # the VPS .env. Channel = @iguanaSOS; the bot must be admin of that channel.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_BROADCAST_CHAT: ${TELEGRAM_BROADCAST_CHAT:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    # Bound to localhost: only the host (and the Cloudflare Tunnel on the VPS)
+    # can reach it. Never expose 8000 publicly.
+    ports:
+      - "127.0.0.1:${EDEN_HOST_PORT:-8000}:8000"
+    volumes:
+      - eden_db_meta:/opt/web2py/applications/eden/databases
+      - eden_uploads:/opt/web2py/applications/eden/uploads
+      - eden_sessions:/opt/web2py/applications/eden/sessions
+    restart: unless-stopped
+
+  # Telegram bot (Hermes): low-bandwidth channel for damnificados. Long-polling,
+  # no public port. Reads the app's public JSON endpoints over the internal network.
+  # TELEGRAM_BOT_TOKEN lives ONLY in the VPS .env (never in the repo).
+  bot:
+    build:
+      context: ./bot
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      API_BASE: http://eden:8000/eden/acopio
+      # LLM (OpenAI-compatible). Default = Gemini 2.5 Flash-Lite (free tier).
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash-lite}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://generativelanguage.googleapis.com/v1beta/openai/}
+    depends_on:
+      - eden
+    restart: unless-stopped
+
+  # Remote MCP server (Streamable HTTP at /mcp). Bound to localhost; exposed by the
+  # Cloudflare tunnel. Protected by MCP_AUTH_TOKEN (only in the VPS .env).
+  mcp:
+    build:
+      context: ./mcp
+    environment:
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-}
+      API_BASE: http://eden:8000/eden/acopio
+      MCP_PORT: "8300"
+    depends_on:
+      - eden
+    ports:
+      - "127.0.0.1:8300:8300"
+    restart: unless-stopped
+
+volumes:
+  eden_pgdata:
+  eden_db_meta:
+  eden_uploads:
+  eden_sessions:

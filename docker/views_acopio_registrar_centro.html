@@ -1,0 +1,67 @@
+{{extend "layout.html"}}
+<h2>&#127968; Registrar mi centro de acopio</h2>
+<p>Tu centro aparecer&aacute; en el mapa p&uacute;blico para que los damnificados lo
+encuentren. <b>Marca tu ubicaci&oacute;n</b> con el bot&oacute;n &laquo;Usar mi ubicaci&oacute;n&raquo;
+o haciendo clic en el mapa.</p>
+<div style="margin:8px 0;padding:10px 12px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;font-size:14px;">
+  &#9888;&#65039; El nombre, la direcci&oacute;n y el tel&eacute;fono del centro <b>ser&aacute;n p&uacute;blicos</b> en el mapa.
+  No pongas datos personales que no quieras mostrar.
+</div>
+<div style="margin:8px 0;padding:10px 12px;background:#eef6ff;border:1px solid #cfe3fb;border-radius:6px;font-size:14px;">
+  &#8505;&#65039; Tu centro pasar&aacute; por una <b>revisi&oacute;n r&aacute;pida</b> antes de publicarse en el mapa.
+</div>
+
+<style>
+@media (max-width:640px){
+  .acopio-form table, .acopio-form tbody, .acopio-form tr, .acopio-form td {
+    display:block; width:100%; box-sizing:border-box;
+  }
+  .acopio-form td { padding:2px 0; }
+  .acopio-form label { display:block; font-weight:bold; margin-bottom:2px; }
+}
+.acopio-form input[type=text], .acopio-form input:not([type]),
+.acopio-form textarea, .acopio-form select { max-width:100%; box-sizing:border-box; }
+</style>
+
+<div class="acopio-form">{{=form}}</div>
+
+<link rel="stylesheet" href="{{=URL(c='static', f='vendor/leaflet/leaflet.css')}}" />
+<script src="{{=URL(c='static', f='vendor/leaflet/leaflet.js')}}"></script>
+<p style="margin:8px 0 4px;">
+  <button type="button" id="use-location"
+    style="padding:11px 16px;font-size:16px;min-height:44px;background:#0b5fa4;color:#fff;border:none;border-radius:6px;cursor:pointer;">
+    &#128205; Usar mi ubicaci&oacute;n
+  </button>
+  <span id="loc-msg" style="margin-left:8px;color:#555;font-size:14px;"></span>
+</p>
+<div id="pick-map" style="height:360px;border:1px solid #ccc;border-radius:6px;margin:0 0 1em;"></div>
+<script>
+(function(){
+  var map = L.map('pick-map').setView([10.4806, -66.90], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap'}).addTo(map);
+  var marker = null;
+  var latI = document.querySelector('#no_table_lat');
+  var lonI = document.querySelector('#no_table_lon');
+  function place(lat, lon){
+    var ll = [lat, lon];
+    if (marker) { marker.setLatLng(ll); } else { marker = L.marker(ll).addTo(map); }
+    if (latI) latI.value = (+lat).toFixed(6);
+    if (lonI) lonI.value = (+lon).toFixed(6);
+  }
+  map.on('click', function(e){ place(e.latlng.lat, e.latlng.lng); });
+  var btn = document.getElementById('use-location');
+  var msg = document.getElementById('loc-msg');
+  btn.addEventListener('click', function(){
+    if (!navigator.geolocation){ msg.textContent = 'Tu navegador no permite ubicación.'; return; }
+    msg.textContent = 'Obteniendo tu ubicación...';
+    navigator.geolocation.getCurrentPosition(function(pos){
+      var la = pos.coords.latitude, lo = pos.coords.longitude;
+      map.setView([la, lo], 16); place(la, lo);
+      msg.textContent = 'Ubicación marcada. Ajústala en el mapa si hace falta.';
+    }, function(){
+      msg.textContent = 'No se pudo obtener tu ubicación. Marca el punto en el mapa.';
+    }, {enableHighAccuracy:true, timeout:10000});
+  });
+})();
+</script>
+<p style="margin-top:1em;"><a href="{{=URL('default','index')}}">&larr; Volver al mapa</a></p>

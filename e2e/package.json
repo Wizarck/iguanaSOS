@@ -1,0 +1,12 @@
+{
+  "name": "iguanasos-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Playwright E2E checks for the Red de Acopio (Sahana Eden) deployment",
+  "scripts": {
+    "smoke": "node run-smoke.js"
+  },
+  "dependencies": {
+    "playwright": "^1.61.1"
+  }
+}

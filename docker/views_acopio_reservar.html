@@ -1,0 +1,83 @@
+{{extend "layout.html"}}
+<h2>&#129508; Reservar insumos</h2>
+<p>Completa tus datos para reservar insumos en un centro de acopio. El centro te
+contactar&aacute; al n&uacute;mero que indiques.</p>
+<div style="margin:8px 0;padding:10px 12px;background:#eef6ff;border:1px solid #cfe3fb;border-radius:6px;font-size:14px;">
+  &#128274; Tu nombre y tel&eacute;fono solo se usan para que el centro coordine tu entrega.
+  <b>No</b> se publican en el mapa ni se comparten con terceros.
+</div>
+{{if msg:}}<div style="padding:12px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;">{{=msg}}</div>{{pass}}
+
+{{# On narrow screens, stack the SQLFORM table to a single full-width column. }}
+<style>
+@media (max-width:640px){
+  .acopio-form table, .acopio-form tbody, .acopio-form tr, .acopio-form td {
+    display:block; width:100%; box-sizing:border-box;
+  }
+  .acopio-form td { padding:2px 0; }
+  .acopio-form label { display:block; font-weight:bold; margin-bottom:2px; }
+}
+.acopio-form input[type=text], .acopio-form input:not([type]),
+.acopio-form textarea, .acopio-form select { max-width:100%; box-sizing:border-box; }
+</style>
+
+{{if form:}}<div class="acopio-form">{{=form}}</div>{{pass}}
+
+{{# autocomplete list of common insumos - values escaped by web2py output }}
+<datalist id="insumos-list">
+{{for nm in item_names:}}<option value="{{=nm}}"></option>
+{{pass}}
+</datalist>
+
+{{if form:}}
+<script>
+(function(){
+  var ta = document.querySelector('textarea[name=items_requested]');
+  if (!ta) return;
+  var wrap = document.createElement('div');
+  wrap.style.margin = '6px 0 2px';
+  var lbl = document.createElement('div');
+  lbl.style.cssText = 'margin-bottom:4px;font-weight:bold;';
+  lbl.textContent = 'Agregar insumo:';
+  // font-size 16px avoids iOS Safari auto-zoom on focus
+  var inp = document.createElement('input');
+  inp.setAttribute('list', 'insumos-list');
+  inp.id = 'insumo-pick';
+  inp.placeholder = 'Escribe o elige';
+  inp.setAttribute('aria-label', 'Insumo a agregar');
+  inp.style.cssText = 'padding:8px;font-size:16px;min-width:150px;max-width:60%;';
+  inp.autocomplete = 'off';
+  // quantity input (cantidad por insumo)
+  var qty = document.createElement('input');
+  qty.type = 'number'; qty.min = '1'; qty.value = '1'; qty.id = 'insumo-qty';
+  qty.setAttribute('aria-label', 'Cantidad');
+  qty.style.cssText = 'padding:8px;font-size:16px;width:64px;margin-left:6px;';
+  var btn = document.createElement('button');
+  btn.type = 'button'; btn.id = 'insumo-add'; btn.textContent = '+ Agregar';
+  btn.setAttribute('aria-label', 'Agregar el insumo a la lista');
+  btn.style.cssText = 'margin-left:6px;padding:9px 14px;font-size:16px;min-height:40px;';
+  var hint = document.createElement('div');
+  hint.style.cssText = 'color:#555;font-size:0.85em;margin-top:4px;';
+  hint.textContent = 'Indica cantidad por insumo (ej. "Agua x 3"). Tambien puedes escribir libremente abajo.';
+  wrap.appendChild(lbl);
+  wrap.appendChild(inp); wrap.appendChild(qty); wrap.appendChild(btn); wrap.appendChild(hint);
+  ta.parentNode.insertBefore(wrap, ta);
+  function add(){
+    var v = (inp.value || '').trim();
+    if (!v) return;
+    var n = parseInt(qty.value, 10); if (!(n > 0)) n = 1;
+    var line = v + ' x ' + n;
+    ta.value = ta.value ? (ta.value.replace(/\s+$/, '') + '\n' + line) : line;
+    inp.value = ''; qty.value = '1'; inp.focus();
+  }
+  btn.addEventListener('click', add);
+  inp.addEventListener('keydown', function(e){
+    if (e.key === 'Enter'){ e.preventDefault(); add(); }
+  });
+})();
+</script>
+{{pass}}
+
+<p style="margin-top:1em;"><a href="{{=URL('default','index')}}">&larr; Volver al mapa</a></p>
+
+<script src="{{=URL(c='static', f='vendor/pwa/app.js')}}"></script>

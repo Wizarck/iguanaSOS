@@ -1,0 +1,112 @@
+{{extend "layout.html"}}
+
+{{=item}}
+
+<div style="margin:1.2em 0 0.4em;display:flex;gap:10px;flex-wrap:wrap;">
+  <a href="{{=reservar_url}}" style="display:inline-block;background:#1a7f37;color:#fff;padding:16px 28px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:19px;min-height:44px;box-sizing:border-box;">&#129508; Reservar insumos</a>
+  <a href="https://t.me/iguanasos_bot" target="_blank" rel="noopener" style="display:inline-block;background:#229ED9;color:#fff;padding:16px 22px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:17px;min-height:44px;box-sizing:border-box;">&#9992;&#65039; Consultar por Telegram</a>
+</div>
+<div style="margin:0 0 0.8em;color:#555;font-size:13px;">&#128241; Telegram funciona con poca se&ntilde;al.</div>
+
+{{if updates:}}
+<div style="margin:0.6em 0 1.1em;padding:12px 14px;background:#f2f8ff;border:1px solid #cfe3f7;border-radius:8px;">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;">
+    <b style="font-size:15px;">&#127381; &Uacute;ltimas novedades</b>
+    <a href="{{=novedades_url}}" style="color:#0b5fa4;font-weight:bold;font-size:13px;">ver todas &rarr;</a>
+  </div>
+  {{for u in updates:}}
+  <div style="font-size:14px;padding:3px 0;color:#333;">{{=u['icon']}} {{=u['text']}}</div>
+  {{pass}}
+</div>
+{{pass}}
+
+<div style="margin:0 0 1.2em;color:#555;font-size:14px;">
+  &iquest;Eres un centro de acopio?
+  <a href="{{=registrar_url}}" style="color:#0b5fa4;font-weight:bold;">Registra tu centro</a>
+  &middot;
+  <a href="{{=reservas_url}}" style="color:#0b5fa4;font-weight:bold;">Gestiona tus reservas</a>
+</div>
+
+<h3>&#128205; Centros de acopio</h3>
+<p>Haz clic en un punto del mapa para ver la direcci&oacute;n, los insumos disponibles, c&oacute;mo llegar y reservar.</p>
+
+{{if n_centers == 0:}}
+<div style="padding:12px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;">
+  A&uacute;n no hay centros de acopio publicados. Si gestionas uno,
+  <a href="{{=registrar_url}}">reg&iacute;stralo aqu&iacute;</a>.
+</div>
+{{pass}}
+
+<link rel="stylesheet" href="{{=URL(c='static', f='vendor/leaflet/leaflet.css')}}" />
+<script src="{{=URL(c='static', f='vendor/leaflet/leaflet.js')}}"></script>
+
+<div id="acopio-map" style="height:440px;border:1px solid #ccc;border-radius:6px;margin-bottom:1em;"></div>
+<div id="acopio-list"></div>
+
+<script>
+(function(){
+  var centers = {{=centers_json}};
+  var reservarUrl = "{{=reservar_url}}";
+
+  // Escape untrusted values (center names/addresses come from public registration)
+  function esc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+    });
+  }
+  // Google Maps directions deep-link (opens the app on mobile, web on desktop)
+  function gmaps(c){
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(c.lat + ',' + c.lon);
+  }
+  // Touch-friendly button styles (>=40px tap targets) for popup/list actions
+  var bGo = 'display:inline-block;margin-top:8px;margin-right:6px;padding:10px 14px;border-radius:6px;text-decoration:none;font-size:15px;background:#0b5fa4;color:#fff;';
+  var bRes = bGo.replace('#0b5fa4', '#1a7f37');
+
+  var map = L.map('acopio-map').setView([10.4806, -66.90], 11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
+  var pts = [];
+
+  function invHtml(c){
+    return c.items.length
+      ? '<ul style="margin:4px 0 0 16px;padding:0;">' + c.items.map(function(i){
+          return '<li>' + esc(i.name) + ': <b>' + esc(i.level) + '</b></li>'; }).join('') + '</ul>'
+      : '<i>Sin inventario publicado</i>';
+  }
+  function actions(c){
+    return '<div>'
+      + '<a href="' + gmaps(c) + '" target="_blank" rel="noopener" style="' + bGo + '">&#129517; C&oacute;mo llegar</a>'
+      + '<a href="' + reservarUrl + '?center=' + encodeURIComponent(c.id) + '" style="' + bRes + '">&#129508; Reservar</a>'
+      + '</div>';
+  }
+
+  centers.forEach(function(c){
+    if (c.lat == null || c.lon == null) return;
+    var pop = '<b>' + esc(c.name) + '</b>'
+      + (c.addr ? '<br>' + esc(c.addr) : '')
+      + (c.phone ? '<br>Tel: ' + esc(c.phone) : '')
+      + '<br><br><b>Insumos disponibles:</b>' + invHtml(c)
+      + (c.updated ? '<br><small>Insumos disponibles &middot; actualizado: ' + esc(c.updated) + '</small>' : '')
+      + '<br>' + actions(c);
+    L.marker([c.lat, c.lon]).addTo(map).bindPopup(pop, {minWidth: 220});
+    pts.push([c.lat, c.lon]);
+  });
+  if (pts.length) { map.fitBounds(pts, {maxZoom: 14, padding: [40,40]}); }
+
+  var list = centers.map(function(c){
+    var inv = c.items.length
+      ? c.items.map(function(i){ return esc(i.name) + ' (' + esc(i.level) + ')'; }).join(', ')
+      : 'Sin inventario publicado';
+    return '<div style="padding:12px 0;border-bottom:1px solid #eee;">'
+      + '<b>' + esc(c.name) + '</b>' + (c.addr ? ' &mdash; ' + esc(c.addr) : '')
+      + '<br><small>Insumos disponibles: ' + inv + '</small>'
+      + (c.updated ? '<br><small style="color:#666;">Insumos disponibles &middot; actualizado: ' + esc(c.updated) + '</small>' : '')
+      + '<br>' + actions(c)
+      + '</div>';
+  }).join('');
+  document.getElementById('acopio-list').innerHTML = list;
+})();
+</script>
+
+<script src="{{=URL(c='static', f='vendor/pwa/app.js')}}"></script>

@@ -1,0 +1,55 @@
+{{extend "layout.html"}}
+<h2>&#128640; Novedades de distribuci&oacute;n</h2>
+<p style="color:#555;margin-top:-0.4em;">Compras de insumos, camiones que salen de Maracaibo y entregas en los centros de Caracas.</p>
+
+{{if session.flash:}}<div style="padding:10px;background:#e6f4ea;border:1px solid #b7dfc2;border-radius:6px;margin-bottom:10px;">{{=session.flash}}</div>{{pass}}
+
+{{if logged_in:}}
+<p style="margin:0 0 12px;">
+  <a href="{{=URL('publicar')}}" style="display:inline-block;padding:9px 16px;background:#1a7f37;color:#fff;border-radius:6px;text-decoration:none;font-weight:bold;">&#10133; Publicar novedad</a>
+</p>
+{{pass}}
+
+{{chips = [("", "Todas")] + [(k, lbl) for (k, lbl) in kinds]}}
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;">
+{{for (k, lbl) in chips:}}
+  {{active = (fkind == k)}}
+  <a href="{{=URL('novedades', vars=(dict(kind=k) if k else dict()))}}"
+     style="display:inline-block;padding:7px 13px;border-radius:16px;text-decoration:none;font-size:14px;border:1px solid #cfd8e3;{{=('background:#0b5fa4;color:#fff;border-color:#0b5fa4;' if active else 'background:#fff;color:#333;')}}">{{=lbl}}</a>
+{{pass}}
+</div>
+
+{{if not rows:}}
+<div style="padding:14px;background:#fff8e1;border:1px solid #ffe082;border-radius:6px;">A&uacute;n no hay novedades publicadas.</div>
+{{pass}}
+
+{{for r in rows:}}
+{{
+icon_label = kind_map.get(r.kind, "📢 Novedad")
+border = {"salida": "#229ED9", "compra": "#8a6d3b", "entrega": "#1a7f37", "aviso": "#6c757d"}.get(r.kind, "#6c757d")
+st = status_map.get(r.status or "", "")
+arrow = "→ " if r.kind in ("salida", "entrega") else ""
+meta_bits = []
+if r.truck_ref: meta_bits.append("Placa " + r.truck_ref)
+if r.eta: meta_bits.append("ETA " + r.eta)
+}}
+<div style="background:#fff;border:1px solid #e6e6e6;border-left:4px solid {{=border}};border-radius:6px;padding:11px 13px;margin-bottom:11px;box-shadow:0 1px 2px rgba(0,0,0,0.04);">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;">
+    <b style="font-size:15px;">{{=icon_label}}</b>
+    <small style="color:#888;white-space:nowrap;">{{=vet(r.created_on)}}</small>
+  </div>
+  {{if r.pinned or st:}}
+  <div style="margin:5px 0 2px;">
+    {{if r.pinned:}}<span style="font-size:11px;background:#fff3cd;color:#7a5c00;border-radius:4px;padding:2px 7px;margin-right:5px;">&#128204; Destacado</span>{{pass}}
+    {{if st:}}<span style="font-size:11px;background:#eef2f7;color:#3a5a7a;border-radius:4px;padding:2px 7px;text-transform:uppercase;letter-spacing:0.3px;">{{=st}}</span>{{pass}}
+  </div>
+  {{pass}}
+  {{if r.center_name:}}<div style="margin:4px 0;font-size:14px;">{{=arrow}}<b>{{=r.center_name}}</b></div>{{pass}}
+  {{if r.cargo:}}<div style="margin:4px 0;font-size:14px;color:#333;">Carga: {{=r.cargo}}</div>{{pass}}
+  {{if meta_bits:}}<div style="margin:4px 0;font-size:13px;color:#666;">{{=" · ".join(meta_bits)}}</div>{{pass}}
+  {{if r.body:}}<div style="margin:6px 0 0;font-size:14px;color:#444;">{{=r.body}}</div>{{pass}}
+</div>
+{{pass}}
+
+<p style="margin-top:1.2em;"><a href="{{=URL('default', 'index')}}">&larr; Volver al mapa</a></p>
+<script src="{{=URL(c='static', f='vendor/pwa/app.js')}}"></script>

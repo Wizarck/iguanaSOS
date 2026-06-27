@@ -1,0 +1,21 @@
+{{extend "layout.html"}}
+<h2>&#128640; Publicar novedad</h2>
+<p style="color:#555;">Comparte compras, salidas de camiones y entregas. Aparecer&aacute;n en
+<a href="{{=URL('novedades')}}">Novedades</a> y, si marcas la casilla, se anunciar&aacute;n en el canal de Telegram.</p>
+{{if session.flash:}}<div style="padding:10px;background:#e6f4ea;border:1px solid #b7dfc2;border-radius:6px;margin-bottom:10px;">{{=session.flash}}</div>{{pass}}
+
+<div style="max-width:560px;">{{=form}}</div>
+
+{{if recent:}}
+<h3 style="margin-top:1.6em;">&#128221; &Uacute;ltimas publicadas</h3>
+<ul style="padding-left:18px;">
+{{for r in recent:}}
+  <li style="margin-bottom:5px;">{{=kind_map.get(r.kind, r.kind)}} &middot; {{=r.center_name or '—'}} &middot; <small style="color:#888;">{{=vet(r.created_on)}}</small>{{if r.notified:}} &#9992;&#65039;{{pass}}</li>
+{{pass}}
+</ul>
+{{pass}}
+
+<p style="margin-top:1em;">
+  <a href="{{=URL('novedades')}}">&larr; Ver novedades</a> &nbsp;|&nbsp;
+  <a href="{{=URL('reservas')}}">Reservas</a>
+</p>

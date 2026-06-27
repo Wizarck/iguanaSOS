@@ -1,0 +1,11 @@
+# Snippet to add to /etc/cloudflared/config.yml on the VPS (file-managed tunnel).
+# Insert this rule into the existing `ingress:` list, ABOVE the final catch-all
+# (the `- service: http_status:404` line). Then:
+#   1. Route DNS:    cloudflared tunnel route dns <TUNNEL_NAME> acopio.nexandro.com
+#      (or add the CNAME in the Cloudflare dashboard)
+#   2. Restart:      systemctl restart cloudflared
+#
+# Adjust the hostname to whatever subdomain is chosen.
+
+  - hostname: iguanasos.palafitofood.com
+    service: http://localhost:8200

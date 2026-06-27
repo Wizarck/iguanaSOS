@@ -1,0 +1,54 @@
+{{extend "layout.html"}}
+<h2>&#128203; Reservas de insumos</h2>
+{{if session.flash:}}<div style="padding:10px;background:#e6f4ea;border:1px solid #b7dfc2;border-radius:6px;">{{=session.flash}}</div>{{pass}}
+
+<p style="margin:0 0 1em;display:flex;gap:8px;flex-wrap:wrap;">
+  <a href="{{=URL('centros')}}" style="display:inline-block;padding:8px 14px;background:#0b5fa4;color:#fff;border-radius:6px;text-decoration:none;">&#127968; Aprobar centros pendientes</a>
+  <a href="{{=URL('publicar')}}" style="display:inline-block;padding:8px 14px;background:#1a7f37;color:#fff;border-radius:6px;text-decoration:none;">&#128640; Publicar novedad</a>
+  <a href="{{=URL('novedades')}}" style="display:inline-block;padding:8px 14px;background:#fff;color:#0b5fa4;border:1px solid #0b5fa4;border-radius:6px;text-decoration:none;">Ver novedades</a>
+</p>
+
+<form method="get" style="margin:1em 0;">
+  <label>Estado:
+    <select name="status" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {{for s in ["pendiente","entregado","cancelado"]:}}
+      <option value="{{=s}}" {{='selected' if fstatus==s else ''}}>{{=s}}</option>
+      {{pass}}
+    </select>
+  </label>
+  &nbsp;
+  <label>Centro:
+    <select name="center" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {{for cid,cname in centers:}}
+      <option value="{{=cid}}" {{='selected' if fcenter==cid else ''}}>{{=cname}}</option>
+      {{pass}}
+    </select>
+  </label>
+</form>
+
+<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:0.9em;">
+<tr style="background:#f0f0f0;text-align:left;">
+  <th>Solicitada</th><th>Nombre</th><th>Tel&eacute;fono</th><th>Centro</th>
+  <th>Insumos solicitados</th><th>Recoger</th><th>Estado</th><th>Acciones</th>
+</tr>
+{{for r in rows:}}
+<tr>
+  <td>{{=r.created_on.strftime('%d/%m/%y %H:%M') if r.created_on else ''}}</td>
+  <td>{{=r.full_name}}</td>
+  <td>{{=r.phone}}{{if r.phone and norm_phone(r.phone) in dupe_phones:}} <span title="Este tel&eacute;fono tiene m&aacute;s de una reserva activa" style="background:#fff3cd;border:1px solid #ffe082;border-radius:4px;padding:1px 5px;color:#a4520b;white-space:nowrap;">&#9888; duplicado</span>{{pass}}</td>
+  <td>{{=r.center_name}}</td>
+  <td>{{=r.items_requested}}</td>
+  <td>{{=r.pickup_date or ''}} {{=r.pickup_slot or ''}}</td>
+  <td><b>{{=r.status}}</b></td>
+  <td style="white-space:nowrap;">
+    <a href="{{=URL('set_status', args=[r.id,'entregado'], vars=request.get_vars)}}">Entregado</a> |
+    <a href="{{=URL('set_status', args=[r.id,'pendiente'], vars=request.get_vars)}}">Pendiente</a> |
+    <a href="{{=URL('set_status', args=[r.id,'cancelado'], vars=request.get_vars)}}">Cancelar</a>
+  </td>
+</tr>
+{{pass}}
+{{if not rows:}}<tr><td colspan="8">No hay reservas.</td></tr>{{pass}}
+</table>
+<p style="margin-top:1em;"><a href="{{=URL('default','index')}}">&larr; Volver al mapa</a></p>

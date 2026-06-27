@@ -1,0 +1,31 @@
+{{extend "layout.html"}}
+<h2>&#127968; Centros pendientes de aprobaci&oacute;n</h2>
+{{if session.flash:}}<div style="padding:10px;background:#e6f4ea;border:1px solid #b7dfc2;border-radius:6px;">{{=session.flash}}</div>{{pass}}
+<p>Estos centros se auto-registraron y <b>no aparecen en el mapa</b> hasta que los apruebes.
+Revisa que el nombre, la direcci&oacute;n y la ubicaci&oacute;n sean reales.</p>
+
+<table border="1" cellpadding="6" cellspacing="0" style="border-collapse:collapse;width:100%;font-size:0.9em;">
+<tr style="background:#f0f0f0;text-align:left;">
+  <th>Registrado</th><th>Centro</th><th>Responsable</th><th>Tel&eacute;fono</th>
+  <th>Direcci&oacute;n</th><th>Ubicaci&oacute;n</th><th>Acciones</th>
+</tr>
+{{for r in pending:}}
+<tr>
+  <td>{{=r.acopio_center.created_on.strftime('%d/%m/%y %H:%M') if r.acopio_center.created_on else ''}}</td>
+  <td>{{=r.inv_warehouse.name}}</td>
+  <td>{{=r.acopio_center.contact_name or ''}}</td>
+  <td>{{=r.inv_warehouse.phone1 or ''}}</td>
+  <td>{{=r.gis_location.addr_street or ''}}</td>
+  <td><a href="https://www.openstreetmap.org/?mlat={{=r.gis_location.lat}}&mlon={{=r.gis_location.lon}}#map=16/{{=r.gis_location.lat}}/{{=r.gis_location.lon}}" target="_blank" rel="noopener">ver mapa</a></td>
+  <td style="white-space:nowrap;">
+    <a href="{{=URL('set_center', args=[r.acopio_center.id,'approve'])}}" style="color:#1a7f37;font-weight:bold;">Aprobar</a> |
+    <a href="{{=URL('set_center', args=[r.acopio_center.id,'reject'])}}" style="color:#a4520b;" onclick="return confirm('¿Rechazar y eliminar este centro?');">Rechazar</a>
+  </td>
+</tr>
+{{pass}}
+{{if not pending:}}<tr><td colspan="7">No hay centros pendientes. &#127881;</td></tr>{{pass}}
+</table>
+<p style="margin-top:1em;">
+  <a href="{{=URL('reservas')}}">&larr; Reservas</a> &nbsp;|&nbsp;
+  <a href="{{=URL('default','index')}}">Ver el mapa</a>
+</p>
